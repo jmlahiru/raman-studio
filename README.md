@@ -29,7 +29,7 @@ The build writes `dist/Raman-Studio-Setup-0.5.0-x64.exe`. This configuration pro
 
 Similarity scores support candidate review. Evaluate spectra using instrument calibration, coverage, preprocessing and published band assignments. If you use Raman Studio in published research, please cite the software and version. Cite the reference libraries used in your analysis.
 
-> Kavinda, J.M.L. Raman Studio, V 0.5. https://lahirukavinda.com/raman-studio/
+> Kavinda, J. M. L. (2026). Raman Studio (V 0.5) [Software]. Zenodo. [DOI: 10.5281/zenodo.24901115](https://doi.org/10.5281/zenodo.24901115)
 
 See [CITATION.cff](CITATION.cff) for metadata.
 
