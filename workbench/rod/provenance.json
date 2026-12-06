@@ -1,0 +1,41 @@
+{
+  "source": "https://solsa.crystallography.net/rod/",
+  "mirror": "https://huggingface.co/datasets/HTW-KI-Werkstatt/RamanBench",
+  "snapshot": "2026-10-20",
+  "sha256": "adc56ad40b9eefffb437c3ea3e79c9068276bafa75b682e962a578d44d4c8e48",
+  "license": "CC0",
+  "doi": "10.1107/S1600576719004229",
+  "settings": {
+    "baseline": true,
+    "lambda": 100000,
+    "p": 0.01,
+    "sg": 7,
+    "norm": "vector",
+    "mode": "manual",
+    "prom": 1,
+    "noise": 4,
+    "minWidth": 0,
+    "distance": 0
+  },
+  "records": 1115,
+  "excluded": [
+    "3500266.rod",
+    "3500267.rod",
+    "3500269.rod",
+    "3500270.rod",
+    "3500271.rod",
+    "3500272.rod",
+    "3500273.rod",
+    "3500274.rod",
+    "3500275.rod",
+    "3500276.rod",
+    "3500277.rod",
+    "3500278.rod",
+    "3500279.rod",
+    "3500280.rod",
+    "3500281.rod",
+    "3500282.rod",
+    "3500283.rod",
+    "3500284.rod"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "source": "https://github.com/mteranm/ramanbiolib",
+  "citation": "Terán et al. (2025), Open Raman spectral library for biomolecule identification, Chemometrics and Intelligent Laboratory Systems 264, 105476",
+  "doi": "10.1016/j.chemolab.2025.105476",
+  "license": "ODbL 1.0",
+  "changes": "Derived from published digitized or measured spectra; additional AsLS, SG7 and vector normalization, peak redetection; source preprocessing already applied.",
+  "records": 202,
+  "excluded": []
+}

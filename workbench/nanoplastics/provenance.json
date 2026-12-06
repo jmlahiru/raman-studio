@@ -1,0 +1,25 @@
+{
+  "name": "Xie nanoplastics",
+  "doi": "https://doi.org/10.6084/m9.figshare.22682512.v2",
+  "paper": "https://doi.org/10.1021/acs.est.3c03210",
+  "authors": "Lifang Xie et al.",
+  "title": "Automatic Identification of Individual Nanoplastics by Raman Spectroscopy Based on Machine Learning",
+  "source": "Figshare file 42320829, MD5 ff80720562a16b82957c8d44ad5db796; 200 blank spectra excluded from polymer reference library.",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "settings": {
+    "baseline": true,
+    "lambda": 100000,
+    "p": 0.01,
+    "sg": 7,
+    "norm": "vector",
+    "mode": "manual",
+    "prom": 1,
+    "noise": 4,
+    "minWidth": 0,
+    "distance": 0
+  },
+  "changes": "Additional AsLS baseline correction, Savitzky–Golay smoothing, vector normalization, numerical rounding and peak detection; derived reference spectra.",
+  "records": 1000,
+  "excluded": []
+}
