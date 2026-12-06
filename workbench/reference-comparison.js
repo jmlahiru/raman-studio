@@ -29,11 +29,33 @@
   const status = add(dialog, 'p');
   status.setAttribute('role', 'status');
   const legend = add(dialog, 'div', '', 'legend');
+  const navigation = add(dialog, 'div', '', 'tools');
+  navigation.setAttribute('aria-label','Comparison plot controls');
+  const dragZoom = add(navigation,'button','Drag to zoom');
+  const dragPan = add(navigation,'button','Drag to pan');
+  const zoomIn = add(navigation,'button','Zoom in');
+  const zoomOut = add(navigation,'button','Zoom out');
+  const reset = add(navigation,'button','Reset view');
+  const range = add(dialog,'form','','tools');
+  const lower = add(add(range,'label','Start (cm⁻¹)'),'input');
+  const upper = add(add(range,'label','End (cm⁻¹)'),'input');
+  for (const input of [lower,upper]) {
+    input.type='number';input.step='any';input.required=true;
+  }
+  add(range,'button','Set range').type='submit';
+  const rangeMessage = add(range,'span');
+  rangeMessage.setAttribute('role','status');
   const plot = add(dialog, 'div', '', 'plot-wrap');
   const canvas = add(plot, 'canvas');
   canvas.width = 1100;
   canvas.height = 465;
   canvas.setAttribute('role', 'img');
+  canvas.tabIndex=0;
+  canvas.style.touchAction='none';
+  canvas.style.minWidth='0';
+  const readout = add(dialog,'p','','muted');
+  readout.id='comparisonReadout';
+  canvas.setAttribute('aria-describedby',readout.id);
   const actions = add(dialog, 'div', '', 'tools');
   const png = add(actions, 'button', 'Save comparison PNG');
   png.onclick = () => canvas.toBlob(blob => {
@@ -56,14 +78,17 @@
   }
 
   function curve(name,color,segments,dash=[]) {
-    let max = 0;
+    let max = 0, min = 0;
     for (const segment of segments) {
-      for (const intensity of segment.signal) max = Math.max(max,Math.abs(intensity));
+      for (const intensity of segment.signal){
+        max = Math.max(max,Math.abs(intensity));
+        min = Math.min(min,intensity);
+      }
     }
-    return {name,color,segments,scale:max||1,dash};
+    return {name,color,segments,scale:max||1,minimum:min/(max||1),dash};
   }
 
-  function draw(curves,showPeaks) {
+  function draw(curves,showPeaks,view,selection) {
     const ctx = canvas.getContext('2d');
     ctx.font = '16px system-ui';
     const items = [];
@@ -101,14 +126,8 @@
       ctx.fillText(name,x+30,y,width-x-42);
     }
     ctx.setLineDash([]);
-    let lo = Infinity, hi = -Infinity, low = 0;
-    for (const trace of curves) {
-      for (const {x,signal} of trace.segments) {
-        lo = Math.min(lo,x[0]);
-        hi = Math.max(hi,x.at(-1));
-        for (const value of signal) low = Math.min(low,value/trace.scale);
-      }
-    }
+    const [lo,hi]=view;
+    const low=Math.min(0,...curves.map(trace=>trace.minimum));
     const X = shift => left+(right-left)*(shift-lo)/(hi-lo||1);
     const Y = value => bottom-(bottom-top)*(value-low)/(1-low);
     for (let i=0;i<=5;i++) {
@@ -123,7 +142,7 @@
       ctx.stroke();
       ctx.fillStyle = '#17363d';
       ctx.textAlign = 'center';
-      ctx.fillText(round(lo+i*(hi-lo)/5),x,bottom+25);
+      ctx.fillText(Number((lo+i*(hi-lo)/5).toPrecision(8)),x,bottom+25);
       ctx.textAlign = 'right';
       ctx.fillText(Number((low+i*(1-low)/5).toFixed(3)),left-8,y+6);
     }
@@ -134,20 +153,28 @@
     ctx.rotate(-Math.PI/2);
     ctx.fillText('Scaled intensity',0,0);
     ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left,top,right-left,bottom-top);
+    ctx.clip();
     for (const trace of curves) {
       ctx.strokeStyle = trace.color;
       ctx.lineWidth = 2;
       ctx.setLineDash(trace.dash);
       for (const {x,signal} of trace.segments) {
+        if (x.at(-1)<lo||x[0]>hi)continue;
+        const from=Math.max(0,at(x,lo)-1);
+        const to=Math.min(x.length-1,at(x,hi));
         ctx.beginPath();
-        ctx.moveTo(X(x[0]),Y(signal[0]/trace.scale));
-        for(let i=1;i<x.length;i++)ctx.lineTo(X(x[i]),Y(signal[i]/trace.scale));
+        ctx.moveTo(X(x[from]),Y(signal[from]/trace.scale));
+        for(let i=from+1;i<=to;i++)ctx.lineTo(X(x[i]),Y(signal[i]/trace.scale));
         ctx.stroke();
       }
       if(showPeaks&&trace.reference&&api.usesPeaks(trace.reference)){
         ctx.setLineDash([]);
         ctx.fillStyle=trace.color;
         for(const {shift} of trace.reference.result.peaks){
+          if(shift<lo||shift>hi)continue;
           const segment=trace.segments.find(({x})=>shift>=x[0]&&shift<=x.at(-1));
           if(!segment)continue;
           const i=nearest(segment.x,shift);
@@ -158,6 +185,12 @@
       }
     }
     ctx.setLineDash([]);
+    if(selection){
+      ctx.fillStyle='#00796d30';
+      ctx.fillRect(Math.min(...selection),top,Math.abs(selection[1]-selection[0]),bottom-top);
+    }
+    ctx.restore();
+    return {left,right,top,bottom};
   }
 
   function description(reference) {
@@ -189,17 +222,138 @@
     peakToggle.parentElement.append('Reference peak markers');
     peakToggle.checked=selection?.markers??true;
     peakToggle.onchange=changed;
+    const full=[Infinity,-Infinity];
+    for(const trace of curves)for(const {x} of trace.segments){
+      full[0]=Math.min(full[0],x[0]);
+      full[1]=Math.max(full[1],x.at(-1));
+    }
+    if(full[0]===full[1]){full[0]-=.5;full[1]+=.5;}
+    const span=full[1]-full[0];
+    const minimum=Math.min(span,Math.max(.01,span/100000));
+    const clamp=(a,b)=>{
+      const width=Math.max(minimum,Math.min(span,b-a));
+      const start=Math.min(full[1]-width,Math.max(full[0],a));
+      return [start,start+width];
+    };
+    let view=full.slice();
+    if(Array.isArray(selection?.view)&&selection.view.length===2&&selection.view.every(Number.isFinite)
+      &&selection.view[0]<selection.view[1])view=clamp(...selection.view);
+    let mode='zoom', bounds, drag=null;
+    const instructions='Scroll to zoom. Drag to zoom or pan. Use +, −, the arrow keys, or Home on the focused plot.';
+    readout.textContent=instructions;
+    function remember(label){
+      session={...session,display:{markers:peakToggle.checked,traces:toggles.map(toggle=>toggle.checked),view:view.slice()}};
+      window.ramanHistory?.record(label);
+    }
     function changed(){
       redraw();
-      session={...session,display:{markers:peakToggle.checked,traces:toggles.map(toggle=>toggle.checked)}};
-      window.ramanHistory?.record('Changed comparison traces');
+      remember('Changed comparison traces');
     }
     function redraw() {
       const visible = curves.filter((_,i)=>toggles[i].checked);
       canvas.setAttribute('aria-label','Raman shift overlay. Visible traces: '+visible.map(trace=>trace.name).join(', '));
       png.disabled = !visible.length;
-      draw(visible,peakToggle.checked);
+      bounds=draw(visible,peakToggle.checked,view,drag?.selection);
+      lower.value=String(Number(view[0].toPrecision(10)));
+      upper.value=String(Number(view[1].toPrecision(10)));
+      for(const button of [dragZoom,dragPan,zoomIn,zoomOut,reset])button.disabled=!bounds;
     }
+    function setView(a,b,record=true){
+      view=clamp(a,b);
+      rangeMessage.textContent='';
+      redraw();
+      if(record)remember('Adjusted comparison view');
+    }
+    function zoom(factor,anchor=(view[0]+view[1])/2,record=true){
+      setView(anchor+(view[0]-anchor)*factor,anchor+(view[1]-anchor)*factor,record);
+    }
+    function selectMode(next){
+      mode=next;
+      dragZoom.setAttribute('aria-pressed',String(mode==='zoom'));
+      dragPan.setAttribute('aria-pressed',String(mode==='pan'));
+      canvas.style.cursor=mode==='zoom'?'crosshair':'grab';
+    }
+    const point=event=>{
+      const rect=canvas.getBoundingClientRect();
+      return [(event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height];
+    };
+    const inside=([x,y])=>bounds&&x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom;
+    const shiftAt=(x,extent=view)=>extent[0]+(x-bounds.left)/(bounds.right-bounds.left)*(extent[1]-extent[0]);
+    dragZoom.onclick=()=>selectMode('zoom');
+    dragPan.onclick=()=>selectMode('pan');
+    zoomIn.onclick=()=>zoom(.8);
+    zoomOut.onclick=()=>zoom(1.25);
+    reset.onclick=()=>setView(...full);
+    range.onsubmit=event=>{
+      event.preventDefault();
+      const a=lower.valueAsNumber,b=upper.valueAsNumber;
+      if(!(a<b)||b<=full[0]||a>=full[1]){
+        rangeMessage.textContent='Enter an increasing range that overlaps the spectra.';
+        return;
+      }
+      setView(Math.max(a,full[0]),Math.min(b,full[1]));
+    };
+    canvas.onwheel=event=>{
+      const p=point(event);
+      if(!inside(p))return;
+      event.preventDefault();
+      zoom(event.deltaY<0?.8:1.25,shiftAt(p[0]),false);
+      session.display={...session.display,view:view.slice()};
+      window.ramanHistory?.record('Zoomed comparison plot',{delay:320});
+    };
+    canvas.onpointerdown=event=>{
+      const p=point(event);
+      if(event.button!==0||!inside(p)||drag)return;
+      canvas.focus({preventScroll:true});
+      canvas.setPointerCapture(event.pointerId);
+      drag={id:event.pointerId,start:p[0],extent:view.slice()};
+    };
+    canvas.onpointermove=event=>{
+      const p=point(event);
+      if(drag?.id===event.pointerId){
+        const x=Math.min(bounds.right,Math.max(bounds.left,p[0]));
+        if(mode==='pan'){
+          const delta=shiftAt(drag.start,drag.extent)-shiftAt(x,drag.extent);
+          setView(drag.extent[0]+delta,drag.extent[1]+delta,false);
+        }else{
+          drag.selection=[drag.start,x];
+          redraw();
+        }
+      }else if(inside(p)){
+        const shift=shiftAt(p[0]), values=[];
+        for(const [i,trace] of curves.entries()){
+          if(!toggles[i].checked)continue;
+          const segment=trace.segments.find(({x})=>shift>=x[0]&&shift<=x.at(-1));
+          if(segment)values.push(trace.name+' '+round(segment.signal[nearest(segment.x,shift)]/trace.scale));
+        }
+        readout.textContent=round(shift)+' cm⁻¹'+(values.length?' · '+values.join(' · '):'');
+      }
+    };
+    canvas.onpointerleave=()=>{readout.textContent=instructions;};
+    canvas.onpointerup=event=>{
+      if(drag?.id!==event.pointerId)return;
+      const chosen=drag;drag=null;
+      if(chosen.selection&&Math.abs(chosen.selection[1]-chosen.start)>5){
+        setView(shiftAt(Math.min(...chosen.selection)),shiftAt(Math.max(...chosen.selection)));
+      }else{
+        redraw();
+        if(mode==='pan')remember('Panned comparison plot');
+      }
+    };
+    canvas.onpointercancel=canvas.onlostpointercapture=()=>{if(drag){drag=null;redraw();}};
+    canvas.ondblclick=()=>setView(...full);
+    canvas.onkeydown=event=>{
+      if(!bounds)return;
+      if(event.key==='+'||event.key==='=')zoom(.8);
+      else if(event.key==='-')zoom(1.25);
+      else if(event.key==='Home')setView(...full);
+      else if(['ArrowLeft','ArrowRight'].includes(event.key)){
+        const delta=(view[1]-view[0])*.1*(event.key==='ArrowLeft'?-1:1);
+        setView(view[0]+delta,view[1]+delta);
+      }else return;
+      event.preventDefault();
+    }
+    selectMode('zoom');
     redraw();
     return {visible:()=>curves.filter((_,i)=>toggles[i].checked).map(trace=>trace.name),redraw};
   }
@@ -225,7 +379,8 @@
     status.textContent = 'Loading reference spectra…';
     metrics.replaceChildren();
     legend.replaceChildren();
-    plot.hidden = actions.hidden = true;
+    plot.hidden = actions.hidden = navigation.hidden = range.hidden = readout.hidden = true;
+    rangeMessage.textContent='';
     pdf.hidden = !comparison;
     if(!dialog.open)dialog.showModal();
     const batches = new Map();
@@ -250,7 +405,7 @@
     const references = selected.map(reference=>loaded.get(reference)).filter(Boolean);
     status.textContent = errors.length ? 'Could not load '+errors.join(', ')+'.' : '';
     if(!references.length)return;
-    plot.hidden = actions.hidden = false;
+    plot.hidden = actions.hidden = navigation.hidden = range.hidden = readout.hidden = false;
     session={sample,selected,comparison,display};
     const {visible,redraw}=renderPlot(sample,references,Boolean(comparison),display);
     const [reference] = references;
