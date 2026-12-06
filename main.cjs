@@ -1,4 +1,4 @@
-const {app,BrowserWindow,net,protocol,shell,session}=require('electron');
+const {app,BrowserWindow,dialog,Menu,net,protocol,shell,session}=require('electron');
 const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -19,11 +19,39 @@ function openExternal(url){
     else if(target.protocol===scheme&&target.hostname==='workbench')void shell.openExternal(site+target.pathname+target.search+target.hash);
   }catch{}
 }
+function installMenu(window){
+  // Only these fixed actions can be dispatched into the local workbench.
+  const fileAction=(id,workspace=false)=>()=>{
+    if(window.webContents.getURL()!==appURL)return;
+    const action=workspace?
+      `document.querySelector('[data-tool="workspace"]')?.click();document.getElementById('${id}')?.click();`:
+      `document.getElementById('${id}')?.click();`;
+    void window.webContents.executeJavaScript(action,true).catch(console.error);
+  };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {label:'&File',submenu:[
+      {label:'Import Spectra…',accelerator:'Ctrl+I',click:fileAction('files')},
+      {label:'Open Workspace…',accelerator:'Ctrl+O',click:fileAction('loadWorkspace',true)},
+      {label:'Save Workspace…',accelerator:'Ctrl+S',click:fileAction('saveWorkspace',true)},
+      {type:'separator'},
+      {role:'quit',label:'Exit'}
+    ]},
+    {label:'&About',submenu:[
+      {label:'About Raman Studio',click:()=>void dialog.showMessageBox(window,{
+        type:'info',title:'About Raman Studio',message:'Raman Studio V 0.5',
+        detail:'Windows build '+app.getVersion()+'\nDeveloped by J.M. Lahiru Kavinda\nSource code licensed under GNU AGPLv3.'
+      })},
+      {label:'Project Homepage',click:()=>openExternal(site+'/raman-studio/')},
+      {label:'Source and License',click:()=>openExternal('https://github.com/jmlahiru/raman-studio')}
+    ]}
+  ]));
+}
 function createWindow(){
   const window=new BrowserWindow({
-    width:1360,height:940,minWidth:375,minHeight:590,autoHideMenuBar:true,
+    width:1360,height:940,minWidth:375,minHeight:590,autoHideMenuBar:false,
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}
   });
+  installMenu(window);
   window.webContents.setWindowOpenHandler(({url})=>{openExternal(url);return {action:'deny'};});
   window.webContents.on('will-navigate',(event,url)=>{
     if(url===appURL)return;
