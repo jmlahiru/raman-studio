@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const limit=256*1024*1024;
+  
   const kinds=['ROD','RamanBioLib','RaSPI','Xie nanoplastics','Custom ROD'];
   const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
   const text=x=>typeof x==='string';
@@ -20,9 +20,12 @@
   const raw=s=>object(s)&&text(s.name)&&hasXY(s.x,s.y);
   const sample=s=>raw(s)&&optional(s.result,result)&&optional(s.settings,settings)&&interval(s.area)
     &&['done','waiting','error'].includes(s.state)&&(s.state!=='done'||Boolean(s.result&&s.settings));
-  const reference=r=>object(r)&&text(r.name)&&text(r.id)&&optional(r.library,k=>kinds.includes(k))
+  const reference=r=>object(r)&&text(r.name)&&text(r.id)
+    &&optional(r.library,k=>kinds.includes(k)||(window.ramanDesktopLibraries&&text(k)&&k.startsWith('Local: ')))
     &&optional(r.powerMw,number)
-    &&(r.batch===undefined?(result(r.result)||raw(r)):/^\.\/(?:rod|biolib|raspi|nanoplastics)\/library-\d{1,3}\.json$/.test(r.batch));
+    &&(r.localLibrary!==undefined?
+      Boolean(window.ramanDesktopLibraries&&text(r.localLibrary)):
+      r.batch===undefined?(result(r.result)||raw(r)):/^\.\/(?:rod|biolib|raspi|nanoplastics)\/library-\d{1,3}\.json$/.test(r.batch));
   const score=r=>object(r)&&text(r.name)&&text(r.id)&&vector(r.range)&&r.range.length===2
     &&list(r.matched,m=>object(m)&&number(m.sample)&&number(m.reference)&&number(m.delta));
   const names=x=>list(x,text);
@@ -90,7 +93,7 @@
   }
 
   async function parse(file){
-    if(file.size>limit)throw Error('The workspace file exceeds 256 MB.');
+    
     let data;
     try{data=JSON.parse(await file.text());}
     catch{throw Error('Choose a valid Raman Studio workspace JSON file.');}

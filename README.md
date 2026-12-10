@@ -1,11 +1,22 @@
-# Raman Studio V 0.5
+# Raman Studio 0.5.1
 
-Raman Studio is a Windows x64 and browser workbench for Raman spectroscopy. It processes calibrated Raman shift/intensity data, measures bands, compares sample peaks with reference libraries, and exports figures, tables and analysis reports. The Windows app includes the four reference libraries for offline analysis.
+Raman Studio is a browser and desktop workbench for Raman spectroscopy. It processes calibrated Raman shift/intensity data, measures bands, compares sample peaks with reference libraries, and exports figures, tables and analysis reports. The Windows and Linux desktop builds include four reference libraries for offline analysis, light and dark themes, and an About page.
 
 - [Project homepage](https://lahirukavinda.com/raman-studio/)
 - [Launch online](https://lahirukavinda.com/raman/)
 - [User guide](https://lahirukavinda.com/raman-studio/raman-studio-v0.5-user-guide.pdf)
-- [Windows installer](https://lahirukavinda.com/raman/downloads/Raman-Studio-Setup-0.5.0-x64.zip?v=05)
+
+## Desktop downloads
+
+All packages below are for 64-bit Intel and AMD computers. Open the Google Drive file page and choose **Download**.
+
+| Platform | Raman Studio 0.5.1 | Installation |
+| --- | --- | --- |
+| Windows x64 | [Setup wizard (.exe)](https://drive.google.com/file/d/1dJjKCY3tU-v7Pc6TljS2ZZNTeqvjdYDA/view) | Run the unsigned setup executable. |
+| Linux x86-64 | [Portable AppImage](https://drive.google.com/file/d/19PIU87NtirRkkLqOVy36T3gjLCHDLtXH/view) | Make the file executable, then open it. |
+| Ubuntu amd64 | [Ubuntu package (.deb)](https://drive.google.com/file/d/1NaqL6h2pxYvHW4a7-QhPdz_ZVAejc430/view) | Install with `sudo apt install ./raman-studio_0.5.1_amd64.deb`. |
+
+On Windows, use **Reference libraries → Import library → Use for matching** to scan against your own reference spectra. The app stores personal libraries in the local Windows profile.
 
 ## Build on Windows
 
@@ -17,7 +28,9 @@ npm start
 npm run build:win
 ```
 
-The build writes `dist/Raman-Studio-Setup-0.5.0-x64.exe`. This configuration produces an unsigned setup executable. The application processes instrument data locally. It supports CSV, TSV and plain-text Raman spectra.
+The build writes `dist/Raman-Studio-Setup-0.5.1-x64.exe`. This configuration produces an unsigned setup executable. The application processes instrument data locally. It supports CSV, TSV and plain-text Raman spectra.
+
+See [Desktop build and release instructions](RELEASING.md) for Linux and Ubuntu packaging.
 
 ## Source layout
 
@@ -31,7 +44,7 @@ Similarity scores support candidate review. Evaluate spectra using instrument ca
 
 > Kavinda, J. M. L. (2026). Raman Studio (V 0.5) [Software]. Zenodo. [DOI: 10.5281/zenodo.24901115](https://doi.org/10.5281/zenodo.24901115)
 
-See [CITATION.cff](CITATION.cff) for metadata.
+The DOI identifies the archived V 0.5 release. If you use 0.5.1, include the version and [GitHub release link](https://github.com/jmlahiru/raman-studio/releases/tag/v0.5.1) when citing your workflow. See [CITATION.cff](CITATION.cff) for the archived release metadata.
 
 ## Credits and licensing
 

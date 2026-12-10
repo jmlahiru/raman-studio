@@ -116,7 +116,7 @@ const shiftLabel=/raman|shift|wavenumber|cm\s*(?:\^?[-−]1|⁻¹)/i;
 const intensityLabel=/intens|counts?|signal|amplitude/i;
 function parseFile(text){
   const lines=text.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/).map(line=>line.trim()).filter(Boolean);
-  if(lines.length>120000)throw Error('This file exceeds the 120,000-line limit.');
+  
   const delimiters=['\t',';',',',' '];
   function fields(line,separator){
     if(separator===' ')return line.split(/\s+/);
@@ -188,7 +188,7 @@ function mappedSpectrum(table,xCol,yCol){
     }else{x.push(shift);y.push(intensity);counts.push(1);}
   }
   if(x.length<5)throw Error('The selected columns need at least five unique numeric shifts.');
-  if(x.length>50000)throw Error('Maximum 50,000 unique shifts per spectrum.');
+  
   if(!Number.isFinite(x.at(-1)-x[0])||y.some(value=>!Number.isFinite(value)))throw Error('Selected values exceed the numerical range.');
   return {x,y,duplicateCount:rows.length-x.length,skippedCount:table.rows.length-rows.length,columns:[table.header[xCol],table.header[yCol]]};
 }

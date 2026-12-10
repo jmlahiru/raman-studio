@@ -1,4 +1,4 @@
-const {app,BrowserWindow,dialog,Menu,net,protocol,shell,session}=require('electron');
+const {app,BrowserWindow,Menu,net,protocol,shell,session}=require('electron');
 const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -33,14 +33,12 @@ function installMenu(window){
       {label:'Import Spectra…',accelerator:'Ctrl+I',click:fileAction('files')},
       {label:'Open Workspace…',accelerator:'Ctrl+O',click:fileAction('loadWorkspace',true)},
       {label:'Save Workspace…',accelerator:'Ctrl+S',click:fileAction('saveWorkspace',true)},
+      ...(process.platform==='win32'?[{label:'Reference Libraries…',accelerator:'Ctrl+Shift+L',click:fileAction('desktopLibraryButton')}]:[]),
       {type:'separator'},
       {role:'quit',label:'Exit'}
     ]},
     {label:'&About',submenu:[
-      {label:'About Raman Studio',click:()=>void dialog.showMessageBox(window,{
-        type:'info',title:'About Raman Studio',message:'Raman Studio V 0.5',
-        detail:'Windows build '+app.getVersion()+'\nDeveloped by J.M. Lahiru Kavinda\nSource code licensed under GNU AGPLv3.'
-      })},
+      {label:'About Raman Studio and the Author',click:fileAction('desktopAboutButton')},
       {label:'Project Homepage',click:()=>openExternal(site+'/raman-studio/')},
       {label:'Source and License',click:()=>openExternal('https://github.com/jmlahiru/raman-studio')}
     ]}
@@ -48,7 +46,8 @@ function installMenu(window){
 }
 function createWindow(){
   const window=new BrowserWindow({
-    width:1360,height:940,minWidth:375,minHeight:590,autoHideMenuBar:false,
+    width:1440,height:950,minWidth:780,minHeight:590,autoHideMenuBar:false,
+    backgroundColor:'#131926',title:'Raman Studio',
     webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}
   });
   installMenu(window);

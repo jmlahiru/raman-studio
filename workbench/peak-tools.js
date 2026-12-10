@@ -150,7 +150,7 @@
     const file=load.files[0];
     if(!file)return;
     try{
-      if(file.size>65536)throw Error('Use a peak list smaller than 64 KB.');
+      
       const text=(await file.text()).replace(/^\uFEFF/,'').replace(/^\s*(?:raman[ _-]*shift|shift)(?:[\s_(]*cm(?:\^-?1|[-⁻]1|⁻¹)\)?)?\s*\r?\n/i,'');
       input.value=parseShifts(text).join(', ');
       feedback.textContent='Loaded '+file.name+'.';

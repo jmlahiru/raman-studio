@@ -191,7 +191,7 @@
     status.textContent='Current workspace unloaded.';
   };
   window.addEventListener('pagehide',flush);
-  Promise.all([transaction('readonly',store=>store.get('history')),window.ramanReferences.powers]).then(([data])=>{
+  Promise.all([transaction('readonly',store=>store.get('history')),window.ramanReferences.powers,window.ramanDesktopLibraries?.ready]).then(([data])=>{
     entries=data?.entries||[];
     current=data?.current??null;
     ready=true;

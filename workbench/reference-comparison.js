@@ -535,7 +535,7 @@
     searchButton.disabled = true;
     controls.hidden = resultLabel.hidden = true;
     try {
-      if(!catalog||catalog.unavailable.length)catalog = await api.catalog(message=>{if(request===searchRevision)feedback.textContent=message+'…';});
+      if(!catalog||catalog.unavailable.length||window.ramanDesktopLibraries)catalog = await api.catalog(message=>{if(request===searchRevision)feedback.textContent=message+'…';});
       if(request!==searchRevision)return;
       const score = record => {
         const name = record.name.toLowerCase(), id = String(record.id).toLowerCase();

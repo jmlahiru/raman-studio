@@ -92,7 +92,7 @@ async function drainQueue(){
       const f=queue.shift();
       message('imports','Reading '+f.name+'…');
       try{
-        if(f.size>8*1024*1024)throw Error('File exceeds 8 MB.');
+        
         const bytes=await f.arrayBuffer(),head=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));
         const encoding=head[0]===255&&head[1]===254?'utf-16le':head[0]===254&&head[1]===255?'utf-16be':'utf-8';
         const table=await request('parse',new TextDecoder(encoding).decode(bytes));

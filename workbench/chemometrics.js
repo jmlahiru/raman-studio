@@ -87,6 +87,10 @@ async function referenceCatalog(status){
 }
 async function loadReference(reference, batches){
   if(reference.result)return reference;
+  if(reference.localLibrary){
+    if(!window.ramanDesktopLibraries)throw Error('This reference belongs to a personal Windows library.');
+    return window.ramanDesktopLibraries.load(reference);
+  }
   if(!batches.has(reference.batch)){
     batches.set(reference.batch,referenceJson(reference.batch,reference.library+' reference data'));
   }
@@ -175,7 +179,11 @@ function changeMatchMode(){
   el('chemStatus').textContent='Peak matching mode changed. Run a new reference match.';
   window.ramanPeakHover?.(null);
 }
-window.ramanReferences={catalog:referenceCatalog,load:loadReference,score:scoreReference,peakFilter,usesPeaks,describeFilter,filteredResult,
+window.ramanReferences={catalog:async status=>{
+  const catalog=await referenceCatalog(status);
+  if(!window.ramanDesktopLibraries)return catalog;
+  return {...catalog,records:[...catalog.records,...await window.ramanDesktopLibraries.catalog()]};
+},load:loadReference,score:scoreReference,peakFilter,usesPeaks,describeFilter,filteredResult,parseRod,
   comparisonSettings,meetsCoverage,key:referenceKey,ranking:()=>ranking,refilter,restoreSession,changeMatchMode,powers:powerPromise,
   captureSession:()=>({last:baseReport,ranking,refs})};
 bind('chemMatch',async(isCurrent)=>{
@@ -184,8 +192,16 @@ bind('chemMatch',async(isCurrent)=>{
   const sample={...original};
   const comparison=comparisonSettings(), mode=el('libraryChoice').value;
   const settings={baseline:true,lambda:100000,p:.01,sg:7,norm:'vector',mode:'manual',prom:1,noise:4,minWidth:0,distance:0};
-  const [sampleResult,custom]=await Promise.all([request('process',{x:sample.x,y:sample.y},settings),processedRefs({...sample,settings})]);
+  const local=mode.startsWith('local:')&&window.ramanDesktopLibraries;
+  const [sampleResult,custom]=await Promise.all([
+    request('process',{x:sample.x,y:sample.y},settings),
+    local?[]:processedRefs({...sample,settings})
+  ]);
   async function* all(){
+    if(local){
+      yield* local.scan(mode,settings,message=>{el('chemStatus').textContent=message;},isCurrent);
+      return;
+    }
     yield* libraryRecords(mode,message=>{el('chemStatus').textContent=message;});
     for(const reference of custom)yield {...reference,library:'Custom ROD'};
   }
@@ -195,9 +211,15 @@ bind('chemMatch',async(isCurrent)=>{
     if(!isCurrent())throw Error('Analysis superseded');
     reference.powerMw??=powers.get(referenceKey(reference));
     try{
+      if(reference.error)throw Error(reference.error);
       const result=scoreReference(sampleResult,reference,comparison);
       results.push(result);
-      sources.set(referenceKey(result),reference.batch?{id:reference.id,name:reference.name,library:reference.library,batch:reference.batch,powerMw:reference.powerMw}:reference);
+      if(reference.localLibrary){
+        const {result:processed,...descriptor}=reference;
+        sources.set(referenceKey(result),descriptor);
+      }else{
+        sources.set(referenceKey(result),reference.batch?{id:reference.id,name:reference.name,library:reference.library,batch:reference.batch,powerMw:reference.powerMw}:reference);
+      }
     }catch(error){results.push({id:reference.id,library:reference.library,error:error.message});}
   }
   const eligible=results.filter(r=>Number.isFinite(r.cosine)&&meetsCoverage(r,comparison.step)

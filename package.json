@@ -1,7 +1,7 @@
 {
   "name": "raman-studio",
   "productName": "Raman Studio",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Raman spectroscopy analysis and reference comparison",
   "author": "Lahiru Kavinda",
@@ -47,6 +47,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis --x64 --publish never"
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "prepare:linux": "node build/prepare-linux.cjs"
   }
 }
